@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<title>DOS Terminal</title>
+
+<style>
+    body {
+        margin: 0;
+        background: black;
+        color: #00ff00;
+        font-family: "Courier New", monospace;
+        font-size: 16px;
+    }
+
+    #terminal {
+        padding: 15px;
+        height: 100vh;
+        box-sizing: border-box;
+        overflow-y: auto;
+        white-space: pre-wrap;
+    }
+
+    .line {
+        margin: 2px 0;
+    }
+
+    .bold {
+        font-weight: bold;
+    }
+
+    #input-line {
+        display: flex;
+        align-items: center;
+    }
+
+    #prompt {
+        margin-right: 6px;
+    }
+
+    #user-input {
+        background: none;
+        border: none;
+        outline: none;
+        color: inherit;
+        font-family: inherit;
+        font-size: inherit;
+        width: 100%;
+    }
+</style>
+</head>
+
+<body>
+
+<div id="terminal">
+    <div class="line">Microsoft(R) DOS Emulator</div>
+    <div class="line">Type HELP for available commands</div>
+    <div class="line"></div>
+
+    <div id="input-line">
+        <span id="prompt">C:\&gt;</span>
+        <input type="text" id="user-input" autofocus>
+    </div>
+</div>
+
+<script>
+const terminal = document.getElementById("terminal");
+const input = document.getElementById("user-input");
+const inputLine = document.getElementById("input-line");
+
+let boldMode = false;
+let history = [];
+
+// ==========================
+// LOCAL STORAGE BETÖLTÉS
+// ==========================
+
+const saved = localStorage.getItem("dos_history");
+if (saved) {
+    history = JSON.parse(saved);
+    history.forEach(item => addLine(item.text, item.bold));
+}
+
+// ==========================
+// ENTER KEZELÉS
+// ==========================
+
+input.addEventListener("keydown", function (event) {
+    if (event.key === "Enter") {
+        const command = input.value.trim();
+        input.value = "";
+
+        if (command === "") return;
+
+        addLine("C:\\> " + command, boldMode);
+        handleCommand(command);
+        saveHistory();
+    }
+});
+
+// ==========================
+// PARANCS FELDOLGOZÁS
+// ==========================
+
+function handleCommand(cmd) {
+    const c = cmd.toLowerCase();
+
+    if (c === "help") {
+        output([
+            "Available commands:",
+            "HELP - show commands",
+            "CLS - clear screen",
+            "DATE - current date",
+            "TIME - current time",
+            "BOLD ON / BOLD OFF",
+            "CLEARSTORAGE - delete saved text"
+        ]);
+    }
+    else if (c === "cls") {
+        clearScreen();
+    }
+    else if (c === "date") {
+        output([new Date().toLocaleDateString()]);
+    }
+    else if (c === "time") {
+        output([new Date().toLocaleTimeString()]);
+    }
+    else if (c === "bold on") {
+        boldMode = true;
+        output(["Bold mode enabled"]);
+    }
+    else if (c === "bold off") {
+        boldMode = false;
+        output(["Bold mode disabled"]);
+    }
+    else if (c === "clearstorage") {
+        localStorage.removeItem("dos_history");
+        output(["Local storage cleared"]);
+    }
+    else {
+        output(["Unknown command"]);
+    }
+}
+
+// ==========================
+// SEGÉDFÜGGVÉNYEK
+// ==========================
+
+function addLine(text, bold = false) {
+    const line = document.createElement("div");
+    line.classList.add("line");
+    if (bold) line.classList.add("bold");
+    line.textContent = text;
+    terminal.insertBefore(line, inputLine);
+    terminal.scrollTop = terminal.scrollHeight;
+}
+
+function output(lines) {
+    lines.forEach(l => addLine(l, false));
+}
+
+function clearScreen() {
+    terminal.innerHTML = "";
+    terminal.appendChild(inputLine);
+}
+
+function saveHistory() {
+    history.push({
+        text: terminal.innerText,
+        bold: boldMode
+    });
+    localStorage.setItem("dos_history", JSON.stringify(history));
+}
+</script>
+
+</body>
+</html>
